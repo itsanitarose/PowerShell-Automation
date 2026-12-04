@@ -10,6 +10,7 @@ Automate how employees gain, change and lose access in Active Directory, while r
 - Active Directory Domain Services
 - Domain: `iamstudio.test`
 - Windows PowerShell 5.1
+- - Visual Studio Code (Web)
 
 ## Lifecycle Workflows
 
@@ -36,7 +37,10 @@ Department determines where the account lives in Active Directory. Department an
 | HR | HR Administrator | HR-Admins |
 | IT | IT Helpdesk Technician | IT-Helpdesk |
 | Marketing | Marketing Editor | Marketing-Editors |
-
+| Invalid role | Unapproved access request rejected | [View](screenshots/05-invalid-role-rejection.png) |
+| Password validation | Short password rejected; no account created | [View](screenshots/06-password-policy-rejection.png) |
+| Dry-run mode | No AD changes made | [View](screenshots/07-whatif-preview.png) |
+| Audit logging | All 10 records captured correctly | [View](screenshots/08-audit-log-verification.png) |
 <BR>
 
 ### Script Design Reasoning
