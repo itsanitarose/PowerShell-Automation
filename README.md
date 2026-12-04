@@ -108,6 +108,22 @@ When someone leaves the organisation, the script disables their account, removes
 - **Change control:** Preview changes using `-WhatIf`.
 - **Error handling:** Report incomplete offboarding without automatically restoring access.
 - **Audit logging:** Record access before and after offboarding.
+<BR>
+
+### Test Scenario
+
+Sophia King leaves the Marketing department and no longer requires access to organisational resources.
+
+| Attribute | Before | After |
+|---|---|---|
+| Username | sophia.king | sophia.king |
+| Account Status | Enabled | Disabled |
+| Organisational Unit | Marketing | Disabled |
+| Role-Based Group | Marketing-Editors | Removed |
+| Primary Group | Domain Users | Domain Users |
+| Identity | Retained | Retained |
+
+<BR>
 
 ### Execution
 
@@ -137,3 +153,33 @@ Disabling an Active Directory account does not immediately terminate all existin
 Incomplete accounts require manual review before recovery. Automatically enabling a disabled account could restore access that was intentionally revoked.
 
 Further validation is in progress.
+
+<BR>
+
+## 3. Mover Automation
+
+When an employee changes roles or departments, their identity stays the same, but their access requirements change.
+
+The main risk is **privilege creep**, where employees accumulate permissions from previous roles.
+
+### Design Reasoning
+
+- Preserve the employee's existing identity and credentials.
+- Validate the new role before changing access.
+- Remove outdated role-based permissions, assign the new access and preserve unrelated memberships.
+- Update account attributes to reflect the employee's new position.
+- Preview planned changes and maintain an audit trail.
+
+### Test Scenario
+
+Ethan Reed moves from Finance to IT.
+
+| Attribute | Current | New |
+|---|---|---|
+| Username | ethan.reed | ethan.reed |
+| Department | Finance | IT |
+| Job Title | Finance Analyst | IT Helpdesk Technician |
+| Organisational Unit | Finance | IT |
+| Security Group | Finance-Readers | IT-Helpdesk |
+
+The existing account and credentials remain unchanged.
