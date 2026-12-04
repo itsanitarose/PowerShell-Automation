@@ -219,7 +219,52 @@ During the initial test, Finance-Readers was successfully removed, but the autho
 I corrected the verification method to check current directory group memberships directly, including nested memberships. The subsequent execution completed the role change without restoring the previous access.
 
 ### Known Limitation
+## 4. Inactive Account Reporting
 
+Accounts that are no longer used can create unnecessary security risks if they remain enabled.
+
+The script identifies potentially inactive accounts and generates a report for manual access review.
+
+**Script:** [inactive-accounts.ps1](inactive-accounts.ps1)
+
+### Design Reasoning
+
+- Identify enabled accounts with no recorded logon for 90 days.
+- Use the account creation date when no logon has been recorded.
+- Check the latest recorded logon across domain controllers.
+- Export results to CSV for manual review without modifying accounts.
+
+### Test Scenario
+
+Since the Active Directory lab is new, no accounts meet the 90-day inactivity threshold. Test mode uses a zero-day threshold to validate the reporting functionality.
+
+### Execution
+
+Standard report:
+
+```powershell
+.\inactive-accounts.ps1
+```
+
+Test mode:
+
+```powershell
+.\inactive-accounts.ps1 -TestMode
+```
+
+### Testing and Validation
+
+| Test | Result |
+|---|---|
+| [90-day inactivity report](screenshots/20-inactive-accounts-report.png) | 17 enabled accounts scanned, none met the threshold |
+| [Test mode](screenshots/21-inactive-accounts-test-mode.png) | 17 enabled accounts captured |
+| [CSV verification](screenshots/22-inactive-accounts-csv-verification.png) | Report exported successfully and test results correctly labelled |
+
+### Known Limitation
+
+The lab does not contain accounts that have been inactive for 90 days. The reporting functionality was verified, but detection of genuinely inactive accounts requires further testing.
+
+Inactivity alone does not justify removing access. Accounts should be reviewed before any action is taken.
 Removing previous permissions before granting new access reduces the risk of overlapping privileges but can temporarily disrupt an employee's access if the role change fails.
 
 Further testing is needed to demonstrate the preservation of unrelated direct group memberships.
