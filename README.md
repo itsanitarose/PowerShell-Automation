@@ -1,8 +1,13 @@
 # PowerShell Identity Lifecycle Automation
 
-## Overview
+## From Manual to Automated
 
-Automate how employees gain, change and lose access in Active Directory, while reducing manual errors and keeping access aligned with business needs.
+Building on my [Active Directory Identity Management Lab](https://github.com/itsanitarose/Active-Directory-Lab), I wanted to explore how PowerShell could make identity lifecycle management safer, more consistent and less dependent on manual intervention.
+
+The project covers employee onboarding, role changes, offboarding and inactive account reporting.
+
+<BR>
+
 
 ## Lab Environment
 
@@ -13,7 +18,9 @@ Automate how employees gain, change and lose access in Active Directory, while r
 - PowerShell ISE
 - Visual Studio Code (Web)
 - Oracle VirtualBox
-- GitHub
+
+<BR>
+
 
 ## Lifecycle Workflows
 
@@ -23,6 +30,8 @@ Automate how employees gain, change and lose access in Active Directory, while r
 | Leaver | Account deprovisioning | [leaver.ps1](leaver.ps1) |
 | Mover | Role and access changes | [mover.ps1](mover.ps1) |
 | Access Review | Inactive account reporting | [inactive-accounts.ps1](inactive-accounts.ps1) |
+
+<BR>
 
 ## Role-Based Access
 
@@ -34,6 +43,8 @@ Department determines where the account lives in Active Directory. Department an
 | HR | HR Administrator | HR-Admins |
 | IT | IT Helpdesk Technician | IT-Helpdesk |
 | Marketing | Marketing Editor | Marketing-Editors |
+
+<BR>
 
 ## Security Controls
 
@@ -278,14 +289,28 @@ Inactivity alone does not justify removing access. Accounts should be reviewed b
 
 ---
 
-## Project Outcomes
-
-- Automated account provisioning and deprovisioning.
-- Role-based access changes designed to prevent privilege creep.
-- Read-only inactive account reporting.
-- Traceable access changes through audit logs.
-- Lab testing, troubleshooting and documented limitations.
-
-All scripts were developed and tested in a simulated Active Directory environment.
+## Test Results
 
 [View all test screenshots](screenshots/)
+
+<BR>
+
+## Reflections
+
+Moving from manual administration to PowerShell automation required a different way of thinking. I had to consider not only the expected outcome but also what would happen if the input was incorrect, an account already existed or an operation failed halfway through.
+
+I was deliberately conservative when designing the prompts used to develop the scripts. I wanted to prioritise safe execution, input validation, error handling and verification. It may seem like a lot of work for a small lab, but I'd rather be cautious than risk unintended changes.
+
+Imagine working under pressure from management, dealing with hundreds of identities and tight deadlines. A poorly designed script could assign incorrect permissions, disable the wrong accounts or disrupt business operations at scale.
+
+The mover workflow was probably the most interesting part of the project. During testing, the script removed the previous security group membership but continued to report that obsolete access remained. An independent PowerShell query showed that the user was no longer a member of that group.
+
+Rather than bypassing the security check, I changed the verification logic to query group membership directly, including nested memberships. The revised script completed the transition successfully.
+
+This made me appreciate the risks involved in access changes. Removing old permissions before assigning new ones helps prevent privilege creep. But if the script fails between those two steps, the employee could be left without the access they need to work. That balance between security and business continuity is something I need to keep in mind.
+
+Testing duplicate provisioning, invalid role assignments and repeated executions also reinforced the importance of anticipating different outcomes rather than testing only successful scenarios.
+
+My biggest takeaway was that identity automation needs to be predictable, verifiable and traceable. A well-designed script should account for human error, protect business operations and recognise when human intervention is needed.
+
+
