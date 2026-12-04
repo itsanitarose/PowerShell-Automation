@@ -37,10 +37,7 @@ Department determines where the account lives in Active Directory. Department an
 | HR | HR Administrator | HR-Admins |
 | IT | IT Helpdesk Technician | IT-Helpdesk |
 | Marketing | Marketing Editor | Marketing-Editors |
-| Invalid role | Unapproved access request rejected | [View](screenshots/05-invalid-role-rejection.png) |
-| Password validation | Short password rejected; no account created | [View](screenshots/06-password-policy-rejection.png) |
-| Dry-run mode | No AD changes made | [View](screenshots/07-whatif-preview.png) |
-| Audit logging | All 10 records captured correctly | [View](screenshots/08-audit-log-verification.png) |
+
 <BR>
 
 ### Script Design Reasoning
@@ -88,7 +85,10 @@ C:\IAM-Lab\joiner.ps1 -CsvPath C:\IAM-Lab\test-starters.csv
 | Account provisioning | 4 accounts created successfully | [View](screenshots/02-joiner-success.png) |
 | Account verification | Correct OUs, departments and job titles | [View](screenshots/03-joiner-account-verification.png) |
 | Duplicate prevention | 4 existing accounts skipped | [View](screenshots/04-duplicate-prevention.png) |
-
+| Invalid role | Unapproved access request rejected | [View](screenshots/05-invalid-role-rejection.png) |
+| Password validation | Short password rejected; no account created | [View](screenshots/06-password-policy-rejection.png) |
+| Dry-run mode | No AD changes made | [View](screenshots/07-whatif-preview.png) |
+| Audit logging | All 10 records captured correctly | [View](screenshots/08-audit-log-verification.png) |
 ### Known Limitation
 
 Incomplete accounts require manual review before recovery. Automatically enabling a disabled account could restore access that was intentionally revoked.
