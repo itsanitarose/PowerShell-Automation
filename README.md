@@ -37,28 +37,38 @@ Department determines where the account lives in Active Directory. Department an
 | IT | IT Helpdesk Technician | IT-Helpdesk |
 | Marketing | Marketing Editor | Marketing-Editors |
 
-### Design Reasoning
+<BR>
 
-| Design Decision | Why |
-|---|---|
-| Input validation | Prevent incorrect account creation and group assignments. |
-| Duplicate prevention | Protect existing identities from unintended changes. |
-| Disabled account creation | Prevent access before provisioning is complete. |
-| Secure password input | Keep credentials out of the script, CSV and logs. |
-| Dry-run mode | Review proposed changes before applying them. |
-| Audit logging | Keep a record of successful and failed operations. |
-| Individual error handling | Allow remaining requests to continue if one fails. |
+### Script Design Reasoning
 
-### Workflow
+Before writing the script, I considered a few things:
 
-1. Import and validate employee records.
-2. Check for existing accounts.
-3. Validate role mappings, OUs and security groups.
-4. Request a temporary password securely.
-5. Create the account in a disabled state.
-6. Configure credentials and group membership.
-7. Verify provisioning before enabling the account.
-8. Record the outcome in a CSV audit log.
+- **Access assignment:** Department tells me where an employee belongs. Department and job title together determine what access they need.
+- **Duplicate prevention:** Running the script twice should not create duplicate accounts or modify existing users.
+- **Account activation:** An account should remain disabled until its password and group membership have been configured and verified.
+- **Credential security:** Passwords should never be stored in the script, CSV or audit logs.
+- **Change control:** I want to review planned changes using `-WhatIf` before modifying Active Directory.
+- **Error handling:** If provisioning fails for one employee, the script should report the issue and continue processing the remaining records.
+- **Audit logging:** I want a clear record of what succeeded, what failed and what requires further review.
+- **Account recovery:** A disabled account should never be automatically reactivated without understanding why it was disabled.
+
+  <BR>
+  
+### How the Script Works
+
+1. Reads employee names, departments and job titles from the CSV file.
+2. Generates a username using the `firstname.lastname` format.
+3. Checks whether the account already exists. If it does, the script leaves it unchanged.
+4. Determines the correct OU and security group. Unrecognised roles are rejected.
+5. Requests a temporary password securely.
+6. Creates the account but keeps it disabled.
+7. Sets the password, requires a password change at first sign-in and assigns group membership.
+8. Verifies the account configuration before enabling it.
+9. Records the result in an audit log.
+
+If provisioning fails after account creation, the script attempts to ensure the account remains disabled and flags the failure for manual review.
+
+<BR>
 
 ### Execution
 
