@@ -10,24 +10,21 @@ Automate how employees gain, change and lose access in Active Directory, while r
 - Active Directory Domain Services
 - Domain: `iamstudio.test`
 - Windows PowerShell 5.1
+- PowerShell ISE
 - Visual Studio Code (Web)
+- Oracle VirtualBox
+- GitHub
 
 ## Lifecycle Workflows
 
-- **Joiner:** Account provisioning
-- **Mover:** Role and access changes
-- **Leaver:** Account deprovisioning
-- **Access Review:** Inactive account reporting
+| Workflow | Purpose | Script |
+|---|---|---|
+| Joiner | Account provisioning | [joiner.ps1](joiner.ps1) |
+| Leaver | Account deprovisioning | [leaver.ps1](leaver.ps1) |
+| Mover | Role and access changes | [mover.ps1](mover.ps1) |
+| Access Review | Inactive account reporting | [inactive-accounts.ps1](inactive-accounts.ps1) |
 
----
-
-## 1. Joiner Automation
-
-The script pulls new employee details from a simulated HR CSV file and sets up the right access using the approved role mappings.
-
-**Script:** [joiner.ps1](joiner.ps1)
-
-### Role-Based Access
+## Role-Based Access
 
 Department determines where the account lives in Active Directory. Department and job title together determine group membership.
 
@@ -38,100 +35,104 @@ Department determines where the account lives in Active Directory. Department an
 | IT | IT Helpdesk Technician | IT-Helpdesk |
 | Marketing | Marketing Editor | Marketing-Editors |
 
-<BR>
+## Security Controls
 
-### Script Design Reasoning
+- Role-based access control and least privilege.
+- Secure credential handling.
+- Protection against duplicate provisioning.
+- Account and group membership verification.
+- Change previews using `-WhatIf`.
+- Error handling and manual review.
+- CSV audit logging.
 
-Before writing the script, I considered a few things:
+---
 
-- **Access assignment:** Department tells me where an employee belongs. Department and job title together determine what access they need.
-- **Duplicate prevention:** Running the script twice should not create duplicate accounts or modify existing users.
-- **Account activation:** An account should remain disabled until its password and group membership have been configured and verified.
-- **Credential security:** Passwords should never be stored in the script, CSV or audit logs.
-- **Change control:** I want to review planned changes using `-WhatIf` before modifying Active Directory.
-- **Error handling:** If provisioning fails for one employee, the script should report the issue and continue processing the remaining records.
-- **Audit logging:** I want a clear record of what succeeded, what failed and what requires further review.
-- **Account recovery:** A disabled account should never be automatically reactivated without understanding why it was disabled.
+## 1. Joiner Automation
 
-  <BR>
-  
-### How the Script Works
+The script pulls new employee details from a simulated HR CSV file and sets up the right access using approved role mappings.
 
-1. Reads employee names, departments and job titles from the CSV file.
-2. Generates a username using the `firstname.lastname` format.
-3. Checks whether the account already exists. If it does, the script leaves it unchanged.
-4. Determines the correct OU and security group. Unrecognised roles are rejected.
-5. Requests a temporary password securely.
-6. Creates the account but keeps it disabled.
-7. Sets the password, requires a password change at first sign-in and assigns group membership.
-8. Verifies the account configuration before enabling it.
-9. Records the result in an audit log.
+![Successful account provisioning](screenshots/02-joiner-success.png)
 
-If provisioning fails after account creation, the script attempts to ensure the account remains disabled and flags the failure for manual review.
+<details>
+<summary><b>Design reasoning, execution and test results</b></summary>
 
-<BR>
+### Design Reasoning
+
+- Validate approved role mappings before provisioning.
+- Prevent duplicate accounts and leave existing identities unchanged.
+- Create accounts disabled until credentials and group membership are configured and verified.
+- Request temporary passwords securely without storing them in the script or CSV.
+- Report individual failures without stopping the remaining records.
+- Flag existing disabled accounts for manual review rather than automatically enabling them.
 
 ### Execution
 
 ```powershell
-C:\IAM-Lab\joiner.ps1 -CsvPath C:\IAM-Lab\test-starters.csv
+.\joiner.ps1 -CsvPath .\test-starters.csv -WhatIf
 ```
 
-### Test Results
+```powershell
+.\joiner.ps1 -CsvPath .\test-starters.csv
+```
 
-| Test | Result | Screenshot |
-|---|---|---|
-| CSV import | Passed | [View](screenshots/01-csv-validation.png) |
-| Account provisioning | 4 accounts created successfully | [View](screenshots/02-joiner-success.png) |
-| Account verification | Correct OUs, departments and job titles | [View](screenshots/03-joiner-account-verification.png) |
-| Duplicate prevention | 4 existing accounts skipped | [View](screenshots/04-duplicate-prevention.png) |
-| Invalid role | Unapproved access request rejected | [View](screenshots/05-invalid-role-rejection.png) |
-| Password validation | Short password rejected; no account created | [View](screenshots/06-password-policy-rejection.png) |
-| Dry-run mode | No AD changes made | [View](screenshots/07-whatif-preview.png) |
-| Audit logging | All 10 records captured correctly | [View](screenshots/08-audit-log-verification.png) |
+### Testing and Validation
+
+| Test | Result |
+|---|---|
+| [CSV validation](screenshots/01-csv-validation.png) | Input records checked |
+| [Account provisioning](screenshots/02-joiner-success.png) | Four accounts created successfully |
+| [Account verification](screenshots/03-joiner-account-verification.png) | Correct OUs, departments and job titles |
+| [Duplicate prevention](screenshots/04-duplicate-prevention.png) | Four existing accounts skipped |
+| [Invalid role](screenshots/05-invalid-role-rejection.png) | Unapproved access request rejected |
+| [Password validation](screenshots/06-password-policy-rejection.png) | Short password rejected |
+| [Dry-run mode](screenshots/07-whatif-preview.png) | No AD changes made |
+| [Audit logging](screenshots/08-audit-log-verification.png) | Ten audit records captured |
+
 ### Known Limitation
 
-<BR>
+Incomplete accounts require manual review before activation. Failure handling after account creation requires further testing.
+
+</details>
+
+---
 
 ## 2. Leaver Automation
 
-When someone leaves the organisation, the script disables their account, removes their direct group memberships and moves their account to a dedicated Disabled OU. The original identity stays intact, and all changes are recorded in an audit log.
+When someone leaves the organisation, the script disables their account, removes their direct group memberships and moves their account to a dedicated Disabled OU.
 
-**Script:** [leaver.ps1](leaver.ps1)
+The original identity stays intact, and the changes are recorded in an audit log.
+
+![Successful account deprovisioning](screenshots/10-leaver-success.png)
+
+<details>
+<summary><b>Design reasoning, scenario, execution and test results</b></summary>
 
 ### Design Reasoning
 
-- **Access revocation:** Disable the account before removing group memberships.
-- **Identity retention:** Retain the account rather than deleting it.
-- **Account protection:** Prevent accidental offboarding of privileged and protected accounts.
-- **Repeat execution:** Leave already offboarded accounts unchanged.
-- **Change control:** Preview changes using `-WhatIf`.
-- **Error handling:** Report incomplete offboarding without automatically restoring access.
-- **Audit logging:** Record access before and after offboarding.
-<BR>
+- Disable the account before removing group memberships.
+- Retain the identity rather than deleting it.
+- Preserve the primary group.
+- Check for privileged and protected accounts.
+- Leave already offboarded accounts unchanged.
+- Report incomplete offboarding without automatically restoring access.
 
 ### Test Scenario
 
-Sophia King leaves the Marketing department and no longer requires access to organisational resources.
+Sophia King leaves the organisation.
 
 | Attribute | Before | After |
 |---|---|---|
 | Username | sophia.king | sophia.king |
 | Account Status | Enabled | Disabled |
-| Organisational Unit | Marketing | Disabled |
+| OU | Marketing | Disabled |
 | Role-Based Group | Marketing-Editors | Removed |
 | Primary Group | Domain Users | Domain Users |
-| Identity | Retained | Retained |
-
-<BR>
 
 ### Execution
 
 ```powershell
 .\leaver.ps1 -Username sophia.king -WhatIf
 ```
-
-Offboard:
 
 ```powershell
 .\leaver.ps1 -Username sophia.king -Confirm
@@ -141,20 +142,19 @@ Offboard:
 
 | Test | Result |
 |---|---|
-| [Dry-run preview](screenshots/09-leaver-whatif-preview.png) | No changes made to Active Directory |
-| [Successful offboarding](screenshots/10-leaver-success.png) | Account disabled and direct group memberships removed |
-| [Account verification](screenshots/11-leaver-account-verification.png) | Disabled OU placement and primary group verified |
-| [Repeat execution](screenshots/12-leaver-repeat-execution.png) | Already offboarded account left unchanged |
-| [Audit log verification](screenshots/13-leaver-audit-log-verification.png) | Original account state and outcomes recorded |
+| [Dry-run preview](screenshots/09-leaver-whatif-preview.png) | No AD changes made |
+| [Successful offboarding](screenshots/10-leaver-success.png) | Account disabled and direct memberships removed |
+| [Account verification](screenshots/11-leaver-account-verification.png) | Disabled OU and primary group verified |
+| [Repeat execution](screenshots/12-leaver-repeat-execution.png) | Account left unchanged |
+| [Audit logging](screenshots/13-leaver-audit-log-verification.png) | Original account state and outcomes recorded |
 
-### Limitation
+### Known Limitation
 
 Disabling an Active Directory account does not immediately terminate all existing sessions or revoke previously issued authentication tickets.
-Incomplete accounts require manual review before recovery. Automatically enabling a disabled account could restore access that was intentionally revoked.
 
-Further validation is in progress.
+</details>
 
-<BR>
+---
 
 ## 3. Mover Automation
 
@@ -162,14 +162,17 @@ When an employee changes roles or departments, their identity stays the same, bu
 
 The main risk is **privilege creep**, where employees accumulate permissions from previous roles.
 
-**Script:** [mover.ps1](mover.ps1)
+![Successful role transition](screenshots/15-mover-success.png)
+<details>
+<summary><b>Design reasoning, scenario, execution and test results</b></summary>
 
 ### Design Reasoning
 
 - Preserve the employee's existing identity and credentials.
 - Validate the new role before changing access.
-- Remove outdated role-based permissions, assign the new access and preserve unrelated memberships.
-- Update account attributes to reflect the employee's new position.
+- Remove outdated role-based permissions and assign approved access.
+- Preserve unrelated group memberships.
+- Update account attributes and OU.
 - Preview planned changes and maintain an audit trail.
 
 ### Test Scenario
@@ -181,21 +184,15 @@ Ethan Reed moves from Finance to IT.
 | Username | ethan.reed | ethan.reed |
 | Department | Finance | IT |
 | Job Title | Finance Analyst | IT Helpdesk Technician |
-| Organisational Unit | Finance | IT |
+| OU | Finance | IT |
 | Security Group | Finance-Readers | IT-Helpdesk |
 | Account Status | Enabled | Enabled |
 
-The existing identity and credentials are preserved.
-
 ### Execution
-
-Preview:
 
 ```powershell
 .\mover.ps1 -Username ethan.reed -NewDepartment IT -NewJobTitle "IT Helpdesk Technician" -WhatIf
 ```
-
-Execute:
 
 ```powershell
 .\mover.ps1 -Username ethan.reed -NewDepartment IT -NewJobTitle "IT Helpdesk Technician" -Confirm
@@ -205,48 +202,59 @@ Execute:
 
 | Test | Result |
 |---|---|
-| [Dry-run preview](screenshots/14-mover-whatif-preview.png) | No changes made to Active Directory |
+| [Dry-run preview](screenshots/14-mover-whatif-preview.png) | No AD changes made |
 | [Verification issue](screenshots/19-mover-verification-issue.png) | New access withheld pending verification |
-| [Successful retry](screenshots/15-mover-success.png) | Role change completed successfully |
-| [Account verification](screenshots/16-mover-account-verification.png) | New role, OU and group membership verified |
-| [Repeat execution](screenshots/17-mover-repeat-execution.png) | Existing account left unchanged |
-| [Audit log verification](screenshots/18-mover-audit-log-verification.png) | REVIEW, SUCCESS and SKIPPED outcomes recorded |
+| [Successful retry](screenshots/15-mover-success.png) | Role change completed |
+| [Account verification](screenshots/16-mover-account-verification.png) | New role, OU and group verified |
+| [Repeat execution](screenshots/17-mover-repeat-execution.png) | Account left unchanged |
+| [Audit logging](screenshots/18-mover-audit-log-verification.png) | REVIEW, SUCCESS and SKIPPED recorded |
 
 ### Troubleshooting
 
-During the initial test, Finance-Readers was successfully removed, but the authorisation check continued to report obsolete access. The script stopped before granting the new permissions.
+During the initial test, Finance-Readers was removed, but the authorisation check continued to report obsolete access.
 
-I corrected the verification method to check current directory group memberships directly, including nested memberships. The subsequent execution completed the role change without restoring the previous access.
+I corrected the verification method to query current directory group memberships directly, including nested memberships. The subsequent execution completed the role change without restoring previous access.
 
 ### Known Limitation
+
+Removing previous permissions before granting new access reduces the risk of overlapping privileges but can temporarily disrupt access if the role change fails.
+
+A complete single-run transition using the corrected script and preservation of unrelated memberships require further testing.
+
+</details>
+
+---
+
 ## 4. Inactive Account Reporting
 
 Accounts that are no longer used can create unnecessary security risks if they remain enabled.
 
-The script identifies potentially inactive accounts and generates a report for manual access review.
+The script identifies potentially inactive accounts and generates a CSV report for manual access review.
 
-**Script:** [inactive-accounts.ps1](inactive-accounts.ps1)
+![90-day inactive account report](screenshots/20-inactive-accounts-report.png)
+
+
+<details>
+<summary><b>Design reasoning, scenario, execution and test results</b></summary>
 
 ### Design Reasoning
 
 - Identify enabled accounts with no recorded logon for 90 days.
-- Use the account creation date when no logon has been recorded.
+- Use the creation date when no logon has been recorded.
 - Check the latest recorded logon across domain controllers.
-- Export results to CSV for manual review without modifying accounts.
+- Export results without modifying Active Directory.
 
 ### Test Scenario
 
-Since the Active Directory lab is new, no accounts meet the 90-day inactivity threshold. Test mode uses a zero-day threshold to validate the reporting functionality.
+Since my Active Directory lab is new, no accounts met the 90-day inactivity threshold.
+
+I used test mode with a zero-day threshold to verify that the script collects account details, excludes disabled accounts and exports the results to CSV.
 
 ### Execution
-
-Standard report:
 
 ```powershell
 .\inactive-accounts.ps1
 ```
-
-Test mode:
 
 ```powershell
 .\inactive-accounts.ps1 -TestMode
@@ -256,15 +264,28 @@ Test mode:
 
 | Test | Result |
 |---|---|
-| [90-day inactivity report](screenshots/20-inactive-accounts-report.png) | 17 enabled accounts scanned, none met the threshold |
+| [90-day report](screenshots/20-inactive-accounts-report.png) | 17 enabled accounts scanned; none met the threshold |
 | [Test mode](screenshots/21-inactive-accounts-test-mode.png) | 17 enabled accounts captured |
-| [CSV verification](screenshots/22-inactive-accounts-csv-verification.png) | Report exported successfully and test results correctly labelled |
+| [CSV verification](screenshots/22-inactive-accounts-csv-verification.png) | CSV exported and correctly labelled TEST |
 
 ### Known Limitation
 
-The lab does not contain accounts that have been inactive for 90 days. The reporting functionality was verified, but detection of genuinely inactive accounts requires further testing.
+The reporting functionality was verified, but detection of genuinely inactive accounts requires further testing.
 
 Inactivity alone does not justify removing access. Accounts should be reviewed before any action is taken.
-Removing previous permissions before granting new access reduces the risk of overlapping privileges but can temporarily disrupt an employee's access if the role change fails.
 
-Further testing is needed to demonstrate the preservation of unrelated direct group memberships.
+</details>
+
+---
+
+## Project Outcomes
+
+- Automated account provisioning and deprovisioning.
+- Role-based access changes designed to prevent privilege creep.
+- Read-only inactive account reporting.
+- Traceable access changes through audit logs.
+- Lab testing, troubleshooting and documented limitations.
+
+All scripts were developed and tested in a simulated Active Directory environment.
+
+[View all test screenshots](screenshots/)
