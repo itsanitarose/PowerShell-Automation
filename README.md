@@ -1,6 +1,5 @@
 # PowerShell Identity Lifecycle Automation
 
-## From Manual to Automated
 
 Building on my [Active Directory Identity Management Lab](https://github.com/itsanitarose/Active-Directory-Lab), I wanted to explore how PowerShell could make identity lifecycle management safer, more consistent and less dependent on manual intervention.
 
