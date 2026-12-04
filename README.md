@@ -54,7 +54,7 @@ The script pulls new employee details from a simulated HR CSV file and sets up t
 ![Successful account provisioning](screenshots/02-joiner-success.png)
 
 <details>
-<summary><b>Design reasoning, execution and test results</b></summary>
+<summary><b>View technical details and test results (click to expand)</b></summary>
 
 ### Design Reasoning
 
@@ -105,7 +105,7 @@ The original identity stays intact, and the changes are recorded in an audit log
 ![Successful account deprovisioning](screenshots/10-leaver-success.png)
 
 <details>
-<summary><b>Design reasoning, scenario, execution and test results</b></summary>
+<summary><b>View technical details and test results (click to expand)</b></summary>
 
 ### Design Reasoning
 
@@ -164,7 +164,7 @@ The main risk is **privilege creep**, where employees accumulate permissions fro
 
 ![Successful role transition](screenshots/15-mover-success.png)
 <details>
-<summary><b>Design reasoning, scenario, execution and test results</b></summary>
+<summary><b>View technical details and test results (click to expand)</b></summary>
 
 ### Design Reasoning
 
@@ -235,7 +235,7 @@ The script identifies potentially inactive accounts and generates a CSV report f
 
 
 <details>
-<summary><b>Design reasoning, scenario, execution and test results</b></summary>
+<summary><b>View technical details and test results (click to expand)</b></summary>
 
 ### Design Reasoning
 
