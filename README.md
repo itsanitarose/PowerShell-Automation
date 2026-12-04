@@ -10,7 +10,7 @@ Automate how employees gain, change and lose access in Active Directory, while r
 - Active Directory Domain Services
 - Domain: `iamstudio.test`
 - Windows PowerShell 5.1
-- - Visual Studio Code (Web)
+- Visual Studio Code (Web)
 
 ## Lifecycle Workflows
 
