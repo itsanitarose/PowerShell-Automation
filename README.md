@@ -162,6 +162,8 @@ When an employee changes roles or departments, their identity stays the same, bu
 
 The main risk is **privilege creep**, where employees accumulate permissions from previous roles.
 
+**Script:** [mover.ps1](mover.ps1)
+
 ### Design Reasoning
 
 - Preserve the employee's existing identity and credentials.
@@ -174,12 +176,50 @@ The main risk is **privilege creep**, where employees accumulate permissions fro
 
 Ethan Reed moves from Finance to IT.
 
-| Attribute | Current | New |
+| Attribute | Before | After |
 |---|---|---|
 | Username | ethan.reed | ethan.reed |
 | Department | Finance | IT |
 | Job Title | Finance Analyst | IT Helpdesk Technician |
 | Organisational Unit | Finance | IT |
 | Security Group | Finance-Readers | IT-Helpdesk |
+| Account Status | Enabled | Enabled |
 
-The existing account and credentials remain unchanged.
+The existing identity and credentials are preserved.
+
+### Execution
+
+Preview:
+
+```powershell
+.\mover.ps1 -Username ethan.reed -NewDepartment IT -NewJobTitle "IT Helpdesk Technician" -WhatIf
+```
+
+Execute:
+
+```powershell
+.\mover.ps1 -Username ethan.reed -NewDepartment IT -NewJobTitle "IT Helpdesk Technician" -Confirm
+```
+
+### Testing and Validation
+
+| Test | Result |
+|---|---|
+| [Dry-run preview](screenshots/14-mover-whatif-preview.png) | No changes made to Active Directory |
+| [Verification issue](screenshots/19-mover-verification-issue.png) | New access withheld pending verification |
+| [Successful retry](screenshots/15-mover-success.png) | Role change completed successfully |
+| [Account verification](screenshots/16-mover-account-verification.png) | New role, OU and group membership verified |
+| [Repeat execution](screenshots/17-mover-repeat-execution.png) | Existing account left unchanged |
+| [Audit log verification](screenshots/18-mover-audit-log-verification.png) | REVIEW, SUCCESS and SKIPPED outcomes recorded |
+
+### Troubleshooting
+
+During the initial test, Finance-Readers was successfully removed, but the authorisation check continued to report obsolete access. The script stopped before granting the new permissions.
+
+I corrected the verification method to check current directory group memberships directly, including nested memberships. The subsequent execution completed the role change without restoring the previous access.
+
+### Known Limitation
+
+Removing previous permissions before granting new access reduces the risk of overlapping privileges but can temporarily disrupt an employee's access if the role change fails.
+
+Further testing is needed to demonstrate the preservation of unrelated direct group memberships.
