@@ -91,6 +91,49 @@ C:\IAM-Lab\joiner.ps1 -CsvPath C:\IAM-Lab\test-starters.csv
 | Audit logging | All 10 records captured correctly | [View](screenshots/08-audit-log-verification.png) |
 ### Known Limitation
 
+<BR>
+
+## 2. Leaver Automation
+
+When someone leaves the organisation, the script disables their account, removes their direct group memberships and moves their account to a dedicated Disabled OU. The original identity stays intact, and all changes are recorded in an audit log.
+
+**Script:** [leaver.ps1](leaver.ps1)
+
+### Design Reasoning
+
+- **Access revocation:** Disable the account before removing group memberships.
+- **Identity retention:** Retain the account rather than deleting it.
+- **Account protection:** Prevent accidental offboarding of privileged and protected accounts.
+- **Repeat execution:** Leave already offboarded accounts unchanged.
+- **Change control:** Preview changes using `-WhatIf`.
+- **Error handling:** Report incomplete offboarding without automatically restoring access.
+- **Audit logging:** Record access before and after offboarding.
+
+### Execution
+
+```powershell
+.\leaver.ps1 -Username sophia.king -WhatIf
+```
+
+Offboard:
+
+```powershell
+.\leaver.ps1 -Username sophia.king -Confirm
+```
+
+### Testing and Validation
+
+| Test | Result |
+|---|---|
+| [Dry-run preview](screenshots/09-leaver-whatif-preview.png) | No changes made to Active Directory |
+| [Successful offboarding](screenshots/10-leaver-success.png) | Account disabled and direct group memberships removed |
+| [Account verification](screenshots/11-leaver-account-verification.png) | Disabled OU placement and primary group verified |
+| [Repeat execution](screenshots/12-leaver-repeat-execution.png) | Already offboarded account left unchanged |
+| [Audit log verification](screenshots/13-leaver-audit-log-verification.png) | Original account state and outcomes recorded |
+
+### Limitation
+
+Disabling an Active Directory account does not immediately terminate all existing sessions or revoke previously issued authentication tickets.
 Incomplete accounts require manual review before recovery. Automatically enabling a disabled account could restore access that was intentionally revoked.
 
 Further validation is in progress.
