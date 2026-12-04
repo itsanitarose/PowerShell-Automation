@@ -1,5 +1,5 @@
-FirstName,LastName,Department
-Oliver,Smith,Finance
-Amelia,Johnson,HR
-Noah,Walker,IT
-Isabella,White,Marketing
+FirstName,LastName,Department,JobTitle
+Oliver,Smith,Finance,Finance Analyst
+Amelia,Johnson,HR,HR Administrator
+Noah,Walker,IT,IT Helpdesk Technician
+Isabella,White,Marketing,Marketing Editor
